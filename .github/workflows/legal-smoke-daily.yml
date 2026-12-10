@@ -1,0 +1,45 @@
+# Smoke pháp lý hằng ngày (L7): 200 không 3xx + sha256 khớp site/legal-manifest.json, GET + HEAD.
+# Lưu ý: workflow `schedule` CHỈ chạy bản trên branch mặc định (main) ->
+# file này phải được đưa vào main bằng PR riêng (docs/ops/environments.md).
+# Fail -> GitHub gửi email Actions cho người push gần nhất / chủ repo.
+name: Legal smoke daily
+
+on:
+  schedule:
+    - cron: '0 1 * * *' # 01:00 UTC mỗi ngày
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: site
+
+jobs:
+  smoke:
+    name: Smoke ${{ matrix.domain }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # 1 domain đỏ không che domain kia
+      matrix:
+        domain:
+          - https://mochigames.online
+          - https://mochigamescoltd-arch.github.io
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - name: Báo bỏ qua domain .online trước kích hoạt
+        if: matrix.domain == 'https://mochigames.online' && vars.ONLINE_DOMAIN_ACTIVE != 'true'
+        run: echo "::warning::Bỏ qua smoke mochigames.online vì ONLINE_DOMAIN_ACTIVE chưa bật."
+      - name: Smoke pháp lý
+        if: matrix.domain != 'https://mochigames.online' || vars.ONLINE_DOMAIN_ACTIVE == 'true'
+        env:
+          DOMAIN: ${{ matrix.domain }}
+        run: npm run smoke:legal -- "$DOMAIN"

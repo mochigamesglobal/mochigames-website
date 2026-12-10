@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="<%= it.lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= it.title %></title>
+  <meta name="description" content="<%= it.description %>">
+  <meta property="og:title" content="<%= it.title %>">
+  <meta property="og:description" content="<%= it.description %>">
+  <meta property="og:url" content="<%= it.seo.canonical %>">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="<%= it.seo.canonical %>">
+  <% for (const [lang, href] of Object.entries(it.seo.alternates)) { %>
+  <link rel="alternate" hreflang="<%= lang %>" href="<%= href %>">
+  <% } %>
+  <% if (it.isNotFound) { %>
+  <meta name="robots" content="noindex">
+  <% } %>
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <main>
+    <%~ it.body %>
+  </main>
+</body>
+</html>

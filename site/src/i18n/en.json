@@ -1,0 +1,9 @@
+{
+  "home": { "title": "Mochi Games", "description": "Welcome to Mochi Games." },
+  "about": { "title": "About", "description": "Learn about Mochi Games." },
+  "games": { "title": "Games", "description": "Explore games from Mochi Games." },
+  "services": { "title": "Services", "description": "Service information is coming soon." },
+  "legal": { "title": "Legal", "description": "Find legal information for Mochi Games." },
+  "privacy": { "title": "Company privacy", "description": "The company privacy policy is coming soon." },
+  "404": { "title": "Page not found", "description": "The page you requested could not be found." }
+}

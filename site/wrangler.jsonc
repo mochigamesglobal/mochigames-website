@@ -1,0 +1,15 @@
+// Static assets only.
+{
+  "name": "mochigames-site",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "mochigames.online", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist/",
+    "html_handling": "none",
+    "not_found_handling": "404-page"
+  }
+}

@@ -175,3 +175,13 @@ desktop.ini
 # sinh tự động / tạm
 .kcgames-work/
 # <<< kcgames-aidd
+
+# Website v2
+site/node_modules/
+site/dist/
+site/.wrangler/
+site/test-results/
+site/playwright-report/
+.lighthouseci/
+.env*
+!.env.example

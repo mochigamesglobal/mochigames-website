@@ -1,0 +1,9 @@
+{
+  "home": { "title": "Mochi Games", "description": "Chào mừng đến với Mochi Games." },
+  "about": { "title": "Giới thiệu", "description": "Tìm hiểu về Mochi Games." },
+  "games": { "title": "Trò chơi", "description": "Khám phá các trò chơi của Mochi Games." },
+  "services": { "title": "Dịch vụ", "description": "Thông tin dịch vụ sẽ sớm được cập nhật." },
+  "legal": { "title": "Pháp lý", "description": "Xem thông tin pháp lý của Mochi Games." },
+  "privacy": { "title": "Quyền riêng tư của công ty", "description": "Chính sách quyền riêng tư của công ty sẽ sớm được cập nhật." },
+  "404": { "title": "Không tìm thấy trang", "description": "Không tìm thấy trang bạn yêu cầu." }
+}
