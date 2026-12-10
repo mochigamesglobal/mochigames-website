@@ -38,6 +38,8 @@ _Trống — có sau khi chia task ở `/feature-plan`._
 | E-08 | Trang riêng từng game + case study | [scope §3](scope-website-v2.md#3-scope-chốt) (F-08) | P1 | 190 | | | | Todo |
 | E-09 | 404, SEO (meta, OG, sitemap, hreflang, canonical) | [scope §3](scope-website-v2.md#3-scope-chốt) (F-09) | P0 | 210 | | | | Todo |
 
+**Sprint (theo epic, 2026-12-10):** E-01, E-02, E-03, E-04, E-05, E-06, E-07, E-09 → [`S2026-W51`](sprints/S2026-W51.md) (phần G4–G7; G1–G3 làm 11–13/12, trước sprint) · E-08 → `S2026-W51` *stretch* (chỉ khi có screenshot). Task `T-xxx` tạo ở `/feature-plan` → gán cột `Sprint` theo mục 4 của file sprint, rồi `/pm-triage`.
+
 ### Chi tiết ước lượng epic (gốc, chưa buffer)
 _Cột `Ước token (k)` ở bảng trên = Claude + Codex. Hệ thống dùng chung (scope §3) tính vào E-01 (script build, layout/i18n, tokens) và E-02 (`games.json` + schema); CI preview + gỡ `static.yml` tính vào E-06. Mỗi epic đã gồm BA spec, Designer, Tech review, Content, QA phần của nó._
 

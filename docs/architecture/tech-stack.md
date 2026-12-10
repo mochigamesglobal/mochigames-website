@@ -76,16 +76,16 @@ flowchart LR
 
 | Nhóm | Mục | Lựa chọn | Phiên bản | Ưu tiên | License / chi phí | ADR | Trạng thái | Bằng chứng |
 |---|---|---|---|---|---|---|---|---|
-| stack | Frontend | HTML + CSS + JS thuần, sinh bởi script build Node | — | P0 | — / $0 | 0001 | Approved | — |
-| stack | Runtime build | Node.js LTS | 24.x (máy Kiên đang có 24.16.0; Maintenance LTS tới 2028-04-30) | P0 | MIT / $0 | 0001 | Approved | — |
+| stack | Frontend | HTML + CSS + JS thuần, sinh bởi script build Node | — | P0 | — / $0 | 0001 | Installed | — |
+| stack | Runtime build | Node.js LTS | 24.x (máy Kiên đang có 24.16.0; Maintenance LTS tới 2028-04-30) | P0 | MIT / $0 | 0001 | Installed | — |
 | stack | Backend / API · DB · Auth | Không có | — | — | — | — | Approved | scope §3 Hệ thống |
 | stack | Hosting | Cloudflare Workers static assets (không Worker script) | `compatibility_date` = ngày tạo | P0 | Free: request tới asset miễn phí, không giới hạn; ≤ 20 000 file, ≤ 25 MiB / file / $0 | 0002 | Approved | — |
 | stack | Hosting song song | GitHub Pages của **repo public cũ, giữ nguyên** (`static.yml`, `path: '.'`, commit `7ddeba7`) ≥ 30 ngày; pipeline mới không deploy vào đây | — | P0 | $0 | 0002 | Approved | Quyết định Kiên 2026-12-10 |
-| libs | Template engine | `eta` (auto-escape, layout + partial, không phụ thuộc) | 4.6.1 | P0 | MIT / $0 | 0001 | Approved | — |
-| libs | Kiểm schema JSON | `ajv` (draft 2020-12: `ajv/dist/2020`) + `ajv-formats` (uri, date) | 8.20.0 · 3.0.1 | P0 | MIT / $0 | 0001 | Approved | — |
+| libs | Template engine | `eta` (auto-escape, layout + partial, không phụ thuộc) | 4.6.1 | P0 | MIT / $0 | 0001 | Installed | — |
+| libs | Kiểm schema JSON | `ajv` (draft 2020-12: `ajv/dist/2020`) + `ajv-formats` (uri, date) | 8.20.0 · 3.0.1 | P0 | MIT / $0 | 0001 | Installed | — |
 | libs | Font | Nunito self-host, woff2 subset latin + vietnamese, `font-display: swap`; nguồn `@fontsource/nunito` (chép woff2 vào `public/fonts/`) | 5.3.1 | P0 | OFL-1.1 / $0 | — | Approved | — |
 | libs | Minify HTML | `html-minifier-terser` — **tuỳ chọn**, chỉ bật nếu Lighthouse < 90; **không** áp cho file pháp lý + `assets/styles.css` | 7.2.0 | P2 | MIT / $0 | — | Approved | — |
-| libs | i18n | Tự viết: tra khoá từ `i18n/{en,vi}.json`, schema bắt VI đủ khoá EN | — | P0 | — | 0001 | Approved | — |
+| libs | i18n | Tự viết: tra khoá từ `i18n/{en,vi}.json`, schema bắt VI đủ khoá EN | — | P0 | — | 0001 | Installed | — |
 | sdk | Analytics | Cloudflare Web Analytics (beacon JS, không cookie → không cần banner consent); nguồn INP / LCP / CLS thật sau live. Beacon **chèn tay trong template**, **không** bật tự chèn (auto-inject sửa byte HTML → trang pháp lý lệch hash); trang pháp lý không có beacon | — | P0 | $0 | — | Approved | — |
 | sdk | Thanh toán · email · push · Sentry | Không dùng | — | — | — | — | Approved | scope §3 |
 | accounts | Cloudflare | Tài khoản Free — **Kiên giữ**; Worker `mochigames-site` (tên đề xuất) | — | P0 | $0 | 0002 | Approved | — |
@@ -97,20 +97,20 @@ flowchart LR
 | mcp | Cloudflare | Dùng — DevOps kiểm Worker, DNS, deployment (server API mới `mcp.cloudflare.com/mcp`; bản Workers Bindings đã deprecated) | — | P1 | $0 | — | Approved | — |
 | mcp | Context7 | Dùng — tra tài liệu wrangler / ajv / eta / Playwright | — | P1 | $0 | — | Approved | — |
 | mcp | Firebase · Sentry · Figma | Không dùng (site không có Firebase; gần như không JS; design làm ở `docs/design/`) | — | — | — | — | Approved | — |
-| tools | Package manager | npm (đi kèm Node, máy có 11.13.0) + `package-lock.json`, CI dùng `npm ci` | 11.x | P0 | Artistic-2.0 / $0 | — | Approved | — |
-| tools | CLI deploy | `wrangler` (devDependency, cố định trong lockfile) | 4.173.0 (cần Node ≥ 22.19.0) | P0 | MIT OR Apache-2.0 / $0 | 0002 | Approved | — |
-| tools | CI | GitHub Actions trên repo private: `actions/setup-node` v7.2.0, gọi `npx wrangler` (hoặc `cloudflare/wrangler-action` v4.1.3). Ràng buộc bảo mật ở dưới bảng | — | P0 | Private: phút miễn phí có giới hạn — *giả định* 2 000 phút / tháng (gói GitHub Free), dùng ước ~300 phút / tháng; **kiểm** Settings → Billing trước `/setup-verify` | 0002 | Approved | — |
-| tools | Preview theo PR | `wrangler versions upload --preview-alias pr-<số>` → URL `*.workers.dev`; `_headers` gắn `X-Robots-Tag: noindex` theo host `*.workers.dev` (kiểm N1 — mục 3) | — | P0 | $0 | 0002 | Approved | — |
-| tools | Lint (chặn PR) | `html-validate` trên trang **sinh từ template** trong `dist/` (loại trừ 7 file pháp lý — không được sửa byte); JS: `node --check` cho `site/scripts/*.mjs`. Không dùng ESLint (JS < 1 file phía trình duyệt — YAGNI) | 11.28.0 | **P0** | MIT / $0 | — | Approved | Review vòng 1 mục C |
+| tools | Package manager | npm (đi kèm Node, máy có 11.13.0) + `package-lock.json`, CI dùng `npm ci` | 11.x | P0 | Artistic-2.0 / $0 | — | Installed | — |
+| tools | CLI deploy | `wrangler` (devDependency, cố định trong lockfile) | 4.173.0 (cần Node ≥ 22.19.0) | P0 | MIT OR Apache-2.0 / $0 | 0002 | Installed | — |
+| tools | CI | GitHub Actions trên repo private: `actions/setup-node` v7.2.0, gọi `npx wrangler` (hoặc `cloudflare/wrangler-action` v4.1.3). Ràng buộc bảo mật ở dưới bảng | — | P0 | Private: phút miễn phí có giới hạn — *giả định* 2 000 phút / tháng (gói GitHub Free), dùng ước ~300 phút / tháng; **kiểm** Settings → Billing trước `/setup-verify` | 0002 | Installed | — |
+| tools | Preview theo PR | `wrangler versions upload --preview-alias pr-<số>` → URL `*.workers.dev`; `_headers` gắn `X-Robots-Tag: noindex` theo host `*.workers.dev` (kiểm N1 — mục 3) | — | P0 | $0 | 0002 | Installed | — |
+| tools | Lint (chặn PR) | `html-validate` trên trang **sinh từ template** trong `dist/` (loại trừ 7 file pháp lý — không được sửa byte); JS: `node --check` cho `site/scripts/*.mjs`. Không dùng ESLint (JS < 1 file phía trình duyệt — YAGNI) | 11.28.0 | **P0** | MIT / $0 | — | Installed | Review vòng 1 mục C |
 | tools | Format | `prettier` (chỉ format, không chặn build, không chạy trên `site/public/`) | 3.10.2 | P2 | MIT / $0 | — | Approved | — |
 | tools | Codex CLI | Viết code FE (vai developer) | — | P0 | Codex Plus (gói Kiên) | — | Approved | budget.md §1 |
-| test | Unit test | `node:test` (có sẵn trong Node 24, không thêm gói) — test `render`, `seo` (hreflang, canonical, sitemap), sinh `_redirects`, kiểm manifest | — | P0 | $0 | 0001 | Approved | Review vòng 1 mục C |
-| test | Smoke URL pháp lý + hash | Script Node: mọi mục trong `site/legal-manifest.json` (7 URL pháp lý + `/assets/styles.css`) **GET + HEAD**, không theo redirect → 200; body sha256 khớp manifest — **chặn deploy** (L2 trên `dist/`, L7 trên domain). Hash không bắt lỗi CSP → thêm kiểm hiển thị (ma trận N1, dòng "Trang pháp lý render đúng") | — | P0 | $0 | 0002 | Approved | — |
-| test | E2E + trợ năng | `@playwright/test` + `@axe-core/playwright` (WCAG 2.2 AA) trên preview | 1.65.2 · 4.14.1 | P0 | Apache-2.0 · MPL-2.0 (chỉ dev, không phát hành) / $0 | — | Approved | — |
-| test | Hiệu năng | `@lhci/cli` (Lighthouse CI, mobile): Performance + Accessibility ≥ 90; LCP, CLS theo Ngưỡng Gate; **TBT ≤ 200 ms** làm chỉ số thay INP (Lighthouse lab không đo INP). INP thật lấy từ Cloudflare Web Analytics sau live | 0.17.0 | P0 | Apache-2.0 / $0 | — | Approved | Review vòng 1 mục C |
-| test | Link checker | `linkinator` trên `dist/` (link nội bộ) | 8.1.0 | P0 | MIT / $0 | — | Approved | — |
-| test | Schema dữ liệu | `ajv` trong `build.mjs` (fail build) | như libs | P0 | MIT | 0001 | Approved | — |
-| test | Smoke hằng ngày | Workflow `schedule` (1 lần / ngày) trên repo private: L7 (200 + sha256, GET + HEAD) cho **cả 2 domain** trong 30+ ngày song song; fail → email Actions tới Kiên. `schedule` chỉ chạy bản workflow trên branch mặc định `main` → đưa workflow cron vào `main` bằng PR riêng ngay ở `/setup-install` (không chờ merge `release/website-v2`) | — | P0 | $0 (trong phút Actions) | 0002 | Approved | scope §3 "hằng ngày 30 ngày đầu" |
+| test | Unit test | `node:test` (có sẵn trong Node 24, không thêm gói) — test `render`, `seo` (hreflang, canonical, sitemap), sinh `_redirects`, kiểm manifest | — | P0 | $0 | 0001 | Installed | Review vòng 1 mục C |
+| test | Smoke URL pháp lý + hash | Script Node: mọi mục trong `site/legal-manifest.json` (7 URL pháp lý + `/assets/styles.css`) **GET + HEAD**, không theo redirect → 200; body sha256 khớp manifest — **chặn deploy** (L2 trên `dist/`, L7 trên domain). Hash không bắt lỗi CSP → thêm kiểm hiển thị (ma trận N1, dòng "Trang pháp lý render đúng") | — | P0 | $0 | 0002 | Installed | — |
+| test | E2E + trợ năng | `@playwright/test` + `@axe-core/playwright` (WCAG 2.2 AA) trên preview | 1.65.2 · 4.14.1 | P0 | Apache-2.0 · MPL-2.0 (chỉ dev, không phát hành) / $0 | — | Installed | — |
+| test | Hiệu năng | `@lhci/cli` (Lighthouse CI, mobile): Performance + Accessibility ≥ 90; LCP, CLS theo Ngưỡng Gate; **TBT ≤ 200 ms** làm chỉ số thay INP (Lighthouse lab không đo INP). INP thật lấy từ Cloudflare Web Analytics sau live | 0.17.0 | P0 | Apache-2.0 / $0 | — | Installed | Review vòng 1 mục C |
+| test | Link checker | `linkinator` trên `dist/` (link nội bộ) | 8.1.0 | P0 | MIT / $0 | — | Installed | — |
+| test | Schema dữ liệu | `ajv` trong `build.mjs` (fail build) | như libs | P0 | MIT | 0001 | Installed | — |
+| test | Smoke hằng ngày | Workflow `schedule` (1 lần / ngày) trên repo private: L7 (200 + sha256, GET + HEAD) cho **cả 2 domain** trong 30+ ngày song song; fail → email Actions tới Kiên. `schedule` chỉ chạy bản workflow trên branch mặc định `main` → đưa workflow cron vào `main` bằng PR riêng ngay ở `/setup-install` (không chờ merge `release/website-v2`) | — | P0 | $0 (trong phút Actions) | 0002 | Installed | scope §3 "hằng ngày 30 ngày đầu" |
 | test | Uptime | UptimeRobot free — URL pháp lý + `app-ads.txt` 5 phút/lần, **tắt follow redirects** (*cần kiểm* gói free có tuỳ chọn; không có → dựa vào smoke hằng ngày để bắt 3xx / đổi nội dung), báo email Kiên | — | P1 | $0 | — | Approved | — |
 
 **Ràng buộc CI / secret** (DevOps làm theo ở `/setup-install`):

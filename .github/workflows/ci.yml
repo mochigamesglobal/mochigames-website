@@ -1,0 +1,201 @@
+name: CI
+on:
+  pull_request:
+    branches: [main, 'release/**']
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Huỷ lượt PR cũ, giữ lượt deploy main đang chạy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    working-directory: site
+env:
+  NODE_VERSION: '24'
+jobs:
+  build-test:
+    name: Build + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Lint
+        run: npm run lint
+      - name: Unit test
+        run: npm run test:unit
+      - name: Kiểm dist (L2 — gồm sha256 manifest pháp lý)
+        run: npm run check:dist
+      - name: Link nội bộ
+        run: npm run links
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-dist
+          path: site/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+  preview:
+    name: Preview (PR)
+    needs: build-test
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write # chỉ job này cần để comment URL
+    outputs:
+      url: ${{ steps.upload.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: site-dist
+          path: site/dist
+      - name: Upload version + alias preview
+        id: upload
+        env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+        run: |
+          set -euo pipefail
+          npx wrangler versions upload --preview-alias "pr-${PR_NUMBER}" | tee "$RUNNER_TEMP/upload.log"
+          node scripts/wrangler-output.mjs preview
+      - name: Smoke pháp lý (L7) trên preview
+        env:
+          PREVIEW_URL: ${{ steps.upload.outputs.url }}
+        run: npm run smoke:legal -- "$PREVIEW_URL"
+      - name: Cài trình duyệt Playwright
+        run: npx playwright install --with-deps chromium
+      - name: E2E + trợ năng trên preview
+        env:
+          BASE_URL: ${{ steps.upload.outputs.url }}
+          PLAYWRIGHT_BASE_URL: ${{ steps.upload.outputs.url }}
+        run: npm run e2e
+      - name: Comment URL preview vào PR
+        if: always() && steps.upload.outputs.url != ''
+        uses: actions/github-script@v9
+        env:
+          PREVIEW_URL: ${{ steps.upload.outputs.url }}
+        with:
+          script: |
+            await require('./site/scripts/preview-comment.cjs')({ github, context });
+  lighthouse:
+    name: Lighthouse CI (preview)
+    needs: preview
+    if: needs.preview.outputs.url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true # Bật chặn PR sau khi áp ngưỡng ở /setup-verify.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Lighthouse (mobile, trung vị 3 lần, lưu local)
+        env:
+          PREVIEW_URL: ${{ needs.preview.outputs.url }}
+        run: |
+          npx --yes @lhci/cli@0.17.0 collect \
+            --numberOfRuns=3 \
+            --url="${PREVIEW_URL}/" --url="${PREVIEW_URL}/vi/" \
+            --url="${PREVIEW_URL}/services/" --url="${PREVIEW_URL}/games/"
+          npx --yes @lhci/cli@0.17.0 upload --target=filesystem --outputDir=lhci-report
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse-report
+          path: site/lhci-report
+          if-no-files-found: ignore
+          retention-days: 7
+  deploy:
+    name: Deploy production
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    environment: production # Environment chỉ cho branch main; secret production nằm ở đây
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROD_URL: https://mochigames.online
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: site-dist
+          path: site/dist
+      - name: Kiểm artifact production (L2)
+        run: npm run check:dist
+      - name: Tìm artifact production đã qua L7
+        id: l7
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await require('./site/scripts/production-artifact.cjs')({ github, context, core });
+      - uses: actions/download-artifact@v8
+        if: steps.l7.outputs.artifact_id != ''
+        with:
+          artifact-ids: ${{ steps.l7.outputs.artifact_id }}
+          run-id: ${{ steps.l7.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-production
+      - name: Xác thực đích rollback
+        id: previous
+        if: steps.l7.outputs.artifact_id != ''
+        env:
+          EXPECTED_COMMIT: ${{ steps.l7.outputs.commit }}
+        run: node scripts/wrangler-output.mjs previous
+      - name: Deploy production
+        id: deploy
+        env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-deploy-${{ github.run_attempt }}.ndjson
+        run: npx wrangler deploy
+      - name: Smoke production (L7)
+        id: smoke
+        if: ${{ !cancelled() && (steps.deploy.outcome == 'success' || steps.deploy.outcome == 'failure') }}
+        run: bash scripts/production-l7.sh smoke
+      - name: Rollback sau khi L7 thất bại
+        if: failure() && !cancelled() && steps.smoke.outcome == 'failure'
+        env:
+          PREVIOUS_VERSION: ${{ steps.previous.outputs.version_id }}
+        run: bash scripts/production-l7.sh rollback
+      - name: Ghi version đã qua L7
+        env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-deploy-${{ github.run_attempt }}.ndjson
+        run: node scripts/wrangler-output.mjs verified
+      - uses: actions/upload-artifact@v7
+        with:
+          name: production-l7-version
+          path: ${{ runner.temp }}/production-version.txt
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 90
